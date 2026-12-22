@@ -165,3 +165,21 @@ models are welcome.
 ## License
 
 MIT
+
+## Dock
+
+`dock/` is a second plugin: a floating taskbar for Hyprland, drawn as a bar widget.
+
+- **Desktops**: small dots at the left end; the current one is a short accent dash. Click a dot or
+  scroll over the dock to switch.
+- **Apps**: pinned and open apps. A dash means open on this desktop, a dot means open on another
+  one or minimised. Click focuses, minimises the focused app, or steps through its windows;
+  middle-click closes; right-click opens a menu (windows, new window, pin, close).
+- **Quick settings** (`ishaan/dock:quick`): Wi-Fi, Bluetooth, power mode, focus, Tailscale, awake,
+  sound, brightness, media and battery in one panel.
+
+It follows Hyprland's event stream instead of polling. Add it to a bar with
+`type = "ishaan/dock:bar"`. The tiles open this repo's other panels and the author's own
+`pond-panels`, and minimising uses their `DesktopMode` Hyprland config.
+
+Tests: `lua dock/tests/model.lua`

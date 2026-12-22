@@ -30,7 +30,7 @@ local function actionButton(key, text, enabled, onClick)
   local hovered = enabled and B.hover() == key
   return ui.row({
     key = key, height = 30, radius = 10, paddingH = 14, justify = "center", align = "center",
-    fill = hovered and "#3d3d3d" or "#303030", opacity = enabled and 1 or 0.4,
+    fill = hovered and "surface_container_highest" or "surface_container_high", opacity = enabled and 1 or 0.4,
     onClick = enabled and onClick or nil, onHover = B.hoverHandler(key),
   }, {
     ui.label({ text = text, fontSize = 13, fontWeight = "medium", color = hovered and "on_surface" or "on_surface/0.8" }),
@@ -104,7 +104,7 @@ function Power.view()
             if d.pl2 < d.pl1 then d.pl2 = d.pl1 end
             render()
           end }),
-        ui.label({ text = d.pl1 .. " W", fontSize = 13, fontFamily = "IBM Plex Mono", color = "on_surface/0.7", width = 44, textAlign = "end" }),
+        ui.label({ text = d.pl1 .. " W", fontSize = 13, fontFamily = "Noctalia UI", color = "on_surface/0.7", width = 44, textAlign = "end" }),
       }),
       ui.row({ align = "center", gap = 8, paddingH = TEXT_PAD }, {
         ui.row({ width = 76, align = "center" }, { ui.label({ text = "Boost", fontSize = 13, color = "on_surface" }) }), -- a fixed column so both tracks start together
@@ -114,7 +114,7 @@ function Power.view()
             if d.pl1 > d.pl2 then d.pl1 = d.pl2 end
             render()
           end }),
-        ui.label({ text = d.pl2 .. " W", fontSize = 13, fontFamily = "IBM Plex Mono", color = "on_surface/0.7", width = 44, textAlign = "end" }),
+        ui.label({ text = d.pl2 .. " W", fontSize = 13, fontFamily = "Noctalia UI", color = "on_surface/0.7", width = 44, textAlign = "end" }),
       }),
       -- Pond's grey buttons, ending on the right edge with the watts above
       ui.row({ gap = 6, justify = "end" }, {

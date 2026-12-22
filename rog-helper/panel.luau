@@ -221,15 +221,16 @@ local FILL_IDLE = "surface_container" -- Pond #262626: tiles, tracks, chips, car
 local FILL_HOVER = "hover"            -- Pond #303030
 local FILL_ON = "primary/0.15"        -- lavender tint for the picked option
 local LINE_ON = "primary/0.4"         -- and its 1 px hairline (tiles, track segments, chips)
-local MONO = "IBM Plex Mono"          -- Pond's numeral face (readouts, temperatures, watts)
+local MONO = "Noctalia UI"            -- one typeface throughout
 local HAIRLINE = "outline_variant"    -- Pond #3D3D3D
-local TITLE_FONT = "Instrument Serif" -- stands in for Pond's Gramercy
-local ATTENTION = "#ff9f67"           -- Pond's orange
+local TITLE_FONT = "Noctalia UI"
+local ATTENTION = "tertiary"
 -- Pond's power profile hues (its battery panel). A picked Performance tile
 -- is tinted in its own colour: eco lime, balanced pink, performance yellow.
 -- Lime also marks power going in (the head's "Charging" / "Charged"), as in
 -- the battery panel; nothing else on the main view takes these hues.
-local LIME, PINK, YELLOW = "#cbe25b", "#e99fff", "#ffe51d"
+-- (2026-12-23: all three follow the theme accent, one accent everywhere.)
+local LIME, PINK, YELLOW = "primary", "primary", "primary"
 -- Pond's own profile icons (leaf / person / gauge) for the Performance tiles,
 -- copied from its battery panel into assets/ so this plugin stands alone:
 -- Pond (github bflycomputer/pond-interface) is BSD-3, see assets/LICENSE-pond.
@@ -360,7 +361,7 @@ local function tile(section, opt, selected, size)
   -- accent itself. Its own tint (#rrggbb: Pond's profile colours on the
   -- Performance tiles) or lavender. The rest stay white at 60%.
   local onFill, onBorder, onGlyph = FILL_ON, LINE_ON, "primary"
-  if opt.tint then onFill, onBorder, onGlyph = opt.tint .. "26", opt.tint .. "66", opt.tint end -- 15% / 40%
+  if opt.tint then onFill, onBorder, onGlyph = opt.tint .. "/0.15", opt.tint .. "/0.4", opt.tint end -- 15% / 40%
   local fill = active and onFill or (hovered and FILL_HOVER or FILL_IDLE)
   local glyphColor = active and onGlyph or (hovered and "on_surface" or "on_surface/0.6")
   -- opt.icon: one of Pond's profile icons (assets/<icon>.svg white, and
@@ -800,6 +801,7 @@ local function bezier(u)
   return at(t, y1, y2)
 end
 
+local function role(name) return noctalia.getColor(name) or "#888888" end -- hexLerp needs #rrggbb
 local function hexLerp(a, b, p)
   local out = "#"
   for i = 2, 6, 2 do
@@ -835,13 +837,13 @@ local function pondToggle(key, on, hovered)
   local p, moving = togglePosition(key, on)
   local q = math.clamp((TRAVEL * p - ROLL_FROM) / (TRAVEL - ROLL_FROM), 0, 1)
   local knob = ui.column({ key = key .. ":knob", width = 24, height = 24, radius = 12, align = "center", justify = "center",
-    fill = hexLerp("#613129", "#0c3723", p) }, {
-    ui.box({ key = key .. ":mark", width = 12 - 8 * q, height = 4 + 8 * q, radius = 2, fill = hexLerp("#fb9b89", "#b0ff4f", p) }),
+    fill = hexLerp(role("outline"), role("primary"), p) }, {
+    ui.box({ key = key .. ":mark", width = 12 - 8 * q, height = 4 + 8 * q, radius = 2, fill = hexLerp(role("surface"), role("on_primary"), p) }),
   })
   -- Pond's outlines sit centred on the knob's two resting places
   local function ghost(w, h)
     return ui.row({ width = 24, height = 24, align = "center", justify = "center" }, {
-      ui.box({ width = w, height = h, radius = 2.5, fill = FILL_NONE, border = "#e7e7e74d", borderWidth = 1 }),
+      ui.box({ width = w, height = h, radius = 2.5, fill = FILL_NONE, border = "on_surface/0.3", borderWidth = 1 }),
     })
   end
   local left, right = {}, {}

@@ -1,0 +1,49 @@
+# Dock - a floating taskbar for Hyprland, plus one quick settings panel.
+#
+# bar   -> desktop dots, the launcher and every pinned or open app. A dash
+#          under an app means it is on this desktop, a dot that it is open on
+#          another one (or minimised). Scroll to change desktop, middle-click
+#          an app to close its window, right-click for its menu.
+# menu  -> the right-click menu of an app.
+# quick -> Wi-Fi, Bluetooth, power, focus, Tailscale, awake, sound,
+#          brightness, media and battery in one panel.
+#
+# Follows Hyprland's event stream, so nothing polls while the desktop is idle.
+
+id = "ishaan/dock"
+name = "Dock"
+version = "0.1.0"
+plugin_api = 54
+author = "ishaan"
+license = "MIT"
+dependencies = []
+tags = ["dock", "taskbar", "hyprland", "settings"]
+icon = "layout-bottombar"
+description = "Floating taskbar with desktop dots, and a single quick settings panel."
+
+[[widget]]
+id = "bar"
+entry = "dock.luau"
+
+[widget.actions]
+middle = "none" # free the button: it closes the app under the pointer
+
+[[panel]]
+id = "menu"
+entry = "menu.luau"
+width = 230
+height = "content"
+max_height = 480
+placement = "floating"
+position = "bottom_center"
+open_near_click = true
+
+[[panel]]
+id = "quick"
+entry = "quick.luau"
+width = 340
+height = "content"
+max_height = 640
+placement = "floating"
+position = "bottom_right"
+open_near_click = false

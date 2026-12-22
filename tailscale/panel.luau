@@ -164,7 +164,7 @@ local FILL_NONE = "surface_container/0.01" -- a nil fill keeps a retained node's
 local FILL_HOVER = "surface_container"     -- Pond #262626
 local FILL_PRESSED = "hover"               -- Pond #303030
 local HAIRLINE = "outline_variant"         -- Pond #3D3D3D
-local TITLE_FONT = "Instrument Serif"      -- stands in for Pond's Gramercy
+local TITLE_FONT = "Noctalia UI"
 
 -- ── fitting the card to its rows ─────────────────────────────────────────────
 -- The panel is height = "content" (plugin.toml), so the card hugs its rows
@@ -314,6 +314,7 @@ local function bezier(u)
   return at(t, y1, y2)
 end
 
+local function role(name) return noctalia.getColor(name) or "#888888" end -- hexLerp needs #rrggbb
 local function hexLerp(a, b, p)
   local out = "#"
   for i = 2, 6, 2 do
@@ -351,13 +352,13 @@ local function pondToggle(key, on, hovered, enabled)
   local p, moving = togglePosition(key, on)
   local q = math.clamp((TRAVEL * p - ROLL_FROM) / (TRAVEL - ROLL_FROM), 0, 1)
   local knob = ui.column({ key = key .. ":knob", width = 24, height = 24, radius = 12, align = "center", justify = "center",
-    fill = hexLerp("#613129", "#0c3723", p) }, {
-    ui.box({ key = key .. ":mark", width = 12 - 8 * q, height = 4 + 8 * q, radius = 2, fill = hexLerp("#fb9b89", "#b0ff4f", p) }),
+    fill = hexLerp(role("outline"), role("primary"), p) }, {
+    ui.box({ key = key .. ":mark", width = 12 - 8 * q, height = 4 + 8 * q, radius = 2, fill = hexLerp(role("surface"), role("on_primary"), p) }),
   })
   -- Pond's outlines sit centred on the knob's two resting places
   local function ghost(w, h)
     return ui.row({ width = 24, height = 24, align = "center", justify = "center" }, {
-      ui.box({ width = w, height = h, radius = 2.5, fill = FILL_NONE, border = "#e7e7e74d", borderWidth = 1 }),
+      ui.box({ width = w, height = h, radius = 2.5, fill = FILL_NONE, border = "on_surface/0.3", borderWidth = 1 }),
     })
   end
   local left, right = {}, {}
@@ -485,7 +486,7 @@ local function header(running, subtitle)
   local canToggle = st ~= nil and st.state ~= "NeedsLogin" and pending.up == nil
   local on = pick("up", running)
   local status = stateText(running)
-  local dot = errText and "error" or (running and "#cbe25b" or "on_surface/0.3") -- Pond's lime = connected
+  local dot = errText and "error" or (running and "primary" or "on_surface/0.3") -- Pond's lime = connected
   local titleKids = { title("Tailscale") }
   if statusShown() then
     titleKids[2] = ui.row({ key = "status", align = "center", gap = 6 }, {

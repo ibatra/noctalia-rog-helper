@@ -26,7 +26,7 @@ end
 
 -- Graph axis ends ("30°" / "90°") in Pond's numeral face, like the Power view's "20 W".
 local function axis(text)
-  return ui.label({ text = text, fontSize = 12, fontFamily = "IBM Plex Mono", color = "on_surface/0.5" })
+  return ui.label({ text = text, fontSize = 12, fontFamily = "Noctalia UI", color = "on_surface/0.5" })
 end
 
 -- Resample an 8-point curve onto an even temperature axis for the graph.

@@ -46,7 +46,7 @@ width = 316 # Pond panel width, the same as the other panels dropped from the ri
 height = "content" # the card hugs the main view: no empty strip above the nav row
 max_height = 680 # panel.luau MAX_H must match: room for notes under the main view; a sub-view hugs its rows too, or takes 592 and scrolls
 placement = "floating" # attached panels take the bar's opacity, and the Pond card bar is invisible
-position = "top_right" # opened from the right-hand cards: drops down in the same spot as the Pond panels
+position = "bottom_right" # opened from the right-hand cards: drops down in the same spot as the Pond panels
 open_near_click = false
 
 [[shortcut]]
