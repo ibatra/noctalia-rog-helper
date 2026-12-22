@@ -259,8 +259,11 @@ cmd_perf() {
       soc=$(pp_handler other)
       [ -n "$asus" ] || { echo "No asus-wmi platform profile"; return 1; }
       if command -v powerprofilesctl >/dev/null; then
+        # Balanced, not power-saver: power-saver pins the CPU near 1.5 GHz, and
+        # ppd restores it at the next boot while asusd goes back to Balanced.
+        # Before the profile write below, which it would otherwise undo.
         prev=$(powerprofilesctl get 2>/dev/null)
-        run powerprofilesctl set power-saver
+        run powerprofilesctl set balanced
       fi
       q=$(asusd_quiet)
       if [ -n "$q" ]; then
@@ -274,11 +277,12 @@ cmd_perf() {
         # Silent's custom CPU limits ride along in the same prompt. The split
         # write leaves the legacy platform_profile at "custom", which asusd
         # answers with profile_custom_epp (Performance): let asusd react first,
-        # then put EPP back to "power" so Silent really is quiet. Both steps are
+        # then set EPP to balance_power: the fan profile and the watt limits keep
+        # Silent quiet, and short bursts can still clock up. Both steps are
         # best effort (a locked RAPL, no EPP files, EBUSY under the performance
         # governor); success is judged by re-reading the profile below.
         rs=$(rapl_script_for silent)
-        script="$script && { ${rs:+$rs; }sleep 2; for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do [ -w \"\$f\" ] && echo power > \"\$f\" 2>/dev/null; done; true; }"
+        script="$script && { ${rs:+$rs; }sleep 2; for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do [ -w \"\$f\" ] && echo balance_power > \"\$f\" 2>/dev/null; done; true; }"
         as_root "$script"; rc=$?
       fi
       # 126: prompt dismissed, 127: not authorized. Anything else is decided
@@ -287,7 +291,7 @@ cmd_perf() {
         if [ "$(perf_mode)" = silent ]; then rc=0; else rc=1; fi
       fi
       if [ $rc != 0 ]; then
-        [ -n "$prev" ] && [ "$prev" != power-saver ] && run powerprofilesctl set "$prev"
+        [ -n "$prev" ] && [ "$prev" != balanced ] && run powerprofilesctl set "$prev"
         if [ $rc = 126 ] || [ $rc = 127 ]; then echo "Cancelled"; return 3; fi
         echo "Could not switch to Silent"; return 1
       fi
