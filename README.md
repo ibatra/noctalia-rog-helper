@@ -175,11 +175,16 @@ MIT
 - **Apps**: pinned and open apps. A dash means open on this desktop, a dot means open on another
   one or minimised. Click focuses, minimises the focused app, or steps through its windows;
   middle-click closes; right-click opens a menu (windows, new window, pin, close).
+- **Now playing**: cover, song, play and next, for the bar's left end. Gone while nothing plays.
+- **Status buttons**: background apps, a bell that appears when a notification arrives, one button
+  for Wi-Fi, sound and battery (scroll changes the volume), and the clock.
 - **Quick settings** (`ishaan/dock:quick`): Wi-Fi, Bluetooth, power mode, focus, Tailscale, awake,
   sound, brightness, media and battery in one panel.
 
-It follows Hyprland's event stream instead of polling. Add it to a bar with
-`type = "ishaan/dock:bar"`. The tiles open this repo's other panels and the author's own
+It follows Hyprland's event stream instead of polling it. Add it to a bar with
+`type = "ishaan/dock:bar"`; the others are `media`, `tray`, `status`, `bell` and `clock`. They are
+drawn for a bar that hangs 17 px below the screen's bottom edge (`dock/edge.luau`): thickness 77,
+`margin_edge = -17`, scale 1.2. The tiles open this repo's other panels and the author's own
 `pond-panels`, and minimising uses their `DesktopMode` Hyprland config.
 
 Tests: `lua dock/tests/model.lua`

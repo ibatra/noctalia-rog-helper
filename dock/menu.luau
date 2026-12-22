@@ -16,7 +16,7 @@ end
 
 local function row(id, glyph, label, onClick, danger)
   return ui.row({
-    key = id, height = 34, paddingH = 10, gap = 10, radius = 10, align = "center",
+    key = id, height = 34, paddingH = 10, gap = 10, radius = 7, align = "center",
     fill = hover == id and "on_surface/0.08" or "surface_container/0.01", onHover = handler(id),
     onClick = function() panel.close(); onClick() end,
   }, {

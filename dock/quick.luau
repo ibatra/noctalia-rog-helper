@@ -8,10 +8,10 @@
 local DIR = noctalia.pluginDir() or noctalia.expandPath("~/.local/share/noctalia-plugins/dock")
 local AWAKECTL = noctalia.expandPath("~/.local/share/noctalia-plugins/rog-helper/bin/awakectl")
 local HOLD_MS = 4000
+local Art = require("./art.luau")
 
 local st, held = {}, {}
 local isOpen, ticks, hover, gen = false, 0, "", 0
-local art = { url = "", path = nil }
 local render
 
 local function val(k)
@@ -86,13 +86,13 @@ local function tile(o)
     }),
   }
   if o.more then
-    kids[#kids + 1] = ui.row({ key = o.id .. ":more", width = 26, height = 36, radius = 9, align = "center", justify = "center",
+    kids[#kids + 1] = ui.row({ key = o.id .. ":more", width = 26, height = 36, radius = 6, align = "center", justify = "center",
       fill = hover == o.id .. ":more" and (fg .. "/0.14") or (fg .. "/0.001"), onClick = o.more, onHover = onHover(o.id .. ":more") }, {
       ui.glyph({ name = "chevron-right", size = 15, color = fg, opacity = 0.7 }),
     })
   end
   return ui.row({
-    key = o.id, flexGrow = 1, width = 151, height = 54, paddingH = 12, gap = 10, radius = 15, align = "center",
+    key = o.id, flexGrow = 1, width = 151, height = 54, paddingH = 12, gap = 10, radius = 9, align = "center",
     fill = o.on and (lit and "primary/0.9" or "primary") or (lit and "surface_container_highest" or "surface_container_high"),
     onHover = onHover(o.id),
     onClick = function() if hover ~= o.id .. ":more" then o.click() end end,
@@ -103,48 +103,22 @@ local function pair(key, a, b) return ui.row({ key = key, gap = 10 }, { a, b }) 
 
 local function slider(o)
   return ui.row({ key = o.id, height = 32, gap = 12, align = "center" }, {
-    ui.row({ key = o.id .. ":icon", width = 28, height = 28, radius = 9, align = "center", justify = "center",
+    ui.row({ key = o.id .. ":icon", width = 28, height = 28, radius = 6, align = "center", justify = "center",
       fill = hover == o.id and "on_surface/0.08" or "on_surface/0.001", onHover = o.click and onHover(o.id) or nil, onClick = o.click }, {
       ui.glyph({ name = o.glyph, size = 19, color = "on_surface" }),
     }),
     ui.slider({ key = o.id .. ":bar", flexGrow = 1, min = 0, max = 100, step = 1, value = o.value, onChange = o.change }),
-    ui.label({ key = o.id .. ":n", width = 30, textAlign = "end", fontSize = 12, color = "on_surface_variant",
-      text = string.format("%d", o.value) }),
+    -- a fixed column, so both tracks end at the same point
+    ui.row({ key = o.id .. ":n", width = 26, justify = "end", align = "center" }, {
+      ui.label({ text = string.format("%d", o.value), fontSize = 12, color = "on_surface_variant" }) }),
   })
 end
 
 local function iconButton(id, glyph, tip, click, strong)
-  return ui.row({ key = id, width = 34, height = 34, radius = 11, align = "center", justify = "center", tooltip = tip,
+  return ui.row({ key = id, width = 34, height = 34, radius = 7, align = "center", justify = "center", tooltip = tip,
     fill = hover == id and "on_surface/0.1" or "on_surface/0.001", onHover = onHover(id), onClick = click }, {
     ui.glyph({ name = glyph, size = strong and 21 or 18, color = "on_surface" }),
   })
-end
-
--- Album art: a local file as it is, a remote one downloaded once per track
-local function artPath(url)
-  if url == art.url then return art.path end
-  art.url, art.path = url, nil
-  if url:sub(1, 7) == "file://" then
-    art.path = noctalia.string.urlDecode(url:sub(8))
-  elseif url:sub(1, 8) == "https://" then
-    local dir = noctalia.pluginDataDir()
-    local dest = dir and (dir .. "/art-" .. (url:match("([%w]+)$") or "cover") .. ".jpg")
-    if dest and noctalia.fileExists(dest) then
-      art.path = dest
-    elseif dest then
-      for _, f in ipairs(noctalia.listDir(dir) or {}) do -- keep only the current cover
-        local name = f:match("([^/]+)$")
-        if name and name:match("^art%-%w+%.jpg$") then noctalia.removeFile(dir .. "/" .. name) end
-      end
-      noctalia.download(url, dest, function(ok)
-        if ok and art.url == url then
-          art.path = dest
-          if isOpen then render() end
-        end
-      end)
-    end
-  end
-  return art.path
 end
 
 local function media()
@@ -153,10 +127,10 @@ local function media()
   local function send(action)
     return function() noctalia.runAsync({ "noctalia", "msg", "media", action }, function() render() end, 3000) end
   end
-  local path = artPath(p.artUrl or "")
-  return ui.row({ key = "media", height = 62, paddingH = 10, gap = 10, radius = 15, align = "center", fill = "surface_container_high" }, {
-    path and ui.image({ key = "media:art", path = path, width = 42, height = 42, radius = 9, fit = "cover" })
-      or ui.row({ key = "media:noart", width = 42, height = 42, radius = 9, align = "center", justify = "center", fill = "on_surface/0.08" }, {
+  local path = Art.path(p.artUrl or "", function() if isOpen then render() end end)
+  return ui.row({ key = "media", height = 62, paddingH = 10, gap = 10, radius = 9, align = "center", fill = "surface_container_high" }, {
+    path and ui.image({ key = "media:art", path = path, width = 42, height = 42, radius = 5, fit = "cover" })
+      or ui.row({ key = "media:noart", width = 42, height = 42, radius = 5, align = "center", justify = "center", fill = "on_surface/0.08" }, {
         ui.glyph({ name = "music", size = 19, color = "on_surface_variant" }) }),
     ui.column({ key = "media:text", flexGrow = 1, gap = 1, justify = "center" }, {
       ui.label({ text = p.title, fontSize = 13, fontWeight = "semibold", maxLines = 1 }),
@@ -233,7 +207,7 @@ render = function()
   end
   kids[#kids + 1] = media()
   kids[#kids + 1] = ui.row({ key = "foot", height = 34, gap = 2, align = "center" }, {
-    ui.row({ key = "bat", height = 34, paddingH = 8, radius = 11, align = "center", flexGrow = 1, onHover = onHover("bat"),
+    ui.row({ key = "bat", height = 34, paddingH = 8, radius = 7, align = "center", flexGrow = 1, onHover = onHover("bat"),
       fill = hover == "bat" and "on_surface/0.08" or "on_surface/0.001", onClick = function() open("ishaan/pond-panels:battery") end }, {
       ui.label({ text = battery(), fontSize = 12, fontWeight = "medium", color = "on_surface_variant", maxLines = 1 }) }),
     iconButton("mode", st.desktop == "on" and "app-window" or "layout-dashboard",

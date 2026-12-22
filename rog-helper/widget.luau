@@ -79,7 +79,22 @@ local function gpuText()
   return mode
 end
 
-local function render()
+-- The same shape as the dock's buttons (dock/edge.luau): seated under the top of
+-- a card that runs off the screen's bottom edge, with the click area to the edge
+local hovered = false
+local render
+local function button(kids)
+  local container = barWidget.isVertical() and ui.column or ui.row
+  return ui.column({ key = "seat", height = 54, gap = 0, align = "center", justify = "start" }, {
+    container({ key = "tile", height = 40, paddingH = 7, gap = 1, radius = 8, align = "center",
+      fill = hovered and "on_surface/0.09" or "on_surface/0.001" }, kids) })
+end
+function onHover(entered)
+  hovered = entered == true or entered == "true"
+  render()
+end
+
+render = function()
   local perf = perfMode()
   local glyphName = GLYPH[perf] or "device-laptop"
   local awake = noctalia.state.get("rog.awake")
@@ -88,14 +103,13 @@ local function render()
   -- Once render(tree) has been used, setGlyph only warns: always go through
   -- barWidget.render, even for the plain glyph with no session, so the two
   -- states never straddle the declarative/imperative split.
-  local container = barWidget.isVertical() and ui.column or ui.row
   if hasSession then
-    barWidget.render(container({ gap = 0, align = "start" }, {
-      ui.glyph({ name = glyphName, color = "on_surface" }),
+    barWidget.render(button({
+      ui.glyph({ name = glyphName, size = 17, color = "on_surface" }),
       ui.box({ width = 5, height = 5, radius = 3, fill = "primary" }),
     }))
   else
-    barWidget.render(container({ align = "start" }, { ui.glyph({ name = glyphName, color = "on_surface" }) }))
+    barWidget.render(button({ ui.glyph({ name = glyphName, size = 17, color = "on_surface" }) }))
   end
 
   local rows = {

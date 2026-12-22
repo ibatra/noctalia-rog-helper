@@ -8,12 +8,14 @@
 
 local Model = require("./model.luau")
 local Shell = require("./shell.luau")
+local Edge = require("./edge.luau")
 
 local MENU = "ishaan/dock:menu"
 
 -- Sizes are bar units (the bar's scale of 1.2 turns 30 into 36 px)
-local TILE_W, TILE_H = 40, 44
-local ICON, ICON_HOVER = 29, 34
+local TILE_W, TILE_H = 42, Edge.H
+local ICON, ICON_HOVER = 26, 30
+local NEAR = 0.4              -- how much a neighbour of the hovered icon grows
 local DOT, DASH = 5, 16
 local NONE = "surface_container/0.01" -- a nil fill keeps the old one
 
@@ -21,7 +23,11 @@ local clients, workspaces = {}, {}
 local pins = Shell.pins()
 local activeWs, focused = 1, ""
 local items = {}
+local launching = {} -- app id -> when it was launched, until its window opens
 local hover = ""
+
+-- Icons with a wide empty margin in their file, drawn larger to match the rest
+local OPTICAL = { ["com.anthropic.Claude"] = 1.17, ["google-chrome"] = 0.96 }
 local render
 
 -- ── easing ───────────────────────────────────────────────────────────────────
@@ -29,6 +35,7 @@ local render
 -- EASE_MS, so a hover or a desktop switch settles in about 150 ms.
 local EASE_MS = 45
 local IDLE_MS = 60000
+local LAUNCH_MS = 6000 -- stop pulsing if no window shows up by then
 local eased, lastTick, ticking = {}, 0, false
 
 local function ease(key, target)
@@ -42,6 +49,11 @@ local function ease(key, target)
 end
 
 local function wake()
+  if next(launching) and not ticking then
+    ticking, lastTick = true, noctalia.nowMs()
+    noctalia.setUpdateInterval(16)
+    return
+  end
   for _, e in pairs(eased) do
     if e.v ~= e.to then
       if not ticking then
@@ -67,6 +79,9 @@ function update()
       e.v = e.v + (e.to - e.v) * k
       if math.abs(e.to - e.v) < 0.01 then e.v = e.to else moving = true end
     end
+  end
+  for id, since in pairs(launching) do
+    if now - since > LAUNCH_MS then launching[id] = nil else moving = true end
   end
   if not moving then
     ticking = false
@@ -94,32 +109,36 @@ local function dots()
       if w.id == n and (w.windows or 0) > 0 then busy = true end
     end
     local t = ease(id, on and 1 or 0)
-    local fill = on and "primary" or (hover == id and "on_surface/0.8" or (busy and "on_surface/0.55" or "on_surface/0.25"))
-    kids[#kids + 1] = ui.row({
-      key = id, height = TILE_H, paddingH = 4, align = "center", tooltip = "Desktop " .. n,
-      onClick = function() Shell.desktop(n) end, onHover = hoverHandler(id),
-    }, {
+    local fill = on and "primary" or (hover == id and "on_surface/0.8" or (busy and "on_surface/0.75" or "on_surface/0.4"))
+    kids[#kids + 1] = Edge.seat({
+      key = id, tooltip = "Desktop " .. n, onClick = function() Shell.desktop(n) end, onHover = hoverHandler(id),
+    }, ui.row({ key = id .. ":in", height = TILE_H, paddingH = 4, align = "center" }, {
       ui.box({ key = id .. ":dot", width = DOT + (DASH - DOT) * t, height = DOT, radius = DOT / 2, fill = fill }),
-    })
+    }))
   end
-  return ui.row({ key = "dots", height = TILE_H, gap = 0, align = "center" }, kids)
+  return ui.row({ key = "dots", gap = 0, align = "start" }, kids)
 end
 
--- One tile: the icon grows inside a fixed slot, so its neighbours stay put
-local function tile(id, tooltip, icon, mark, lit, onClick)
+-- One tile: the icon grows inside a fixed slot, so its neighbours stay put.
+-- near: the pointer is on the tile next to it.
+local function tile(id, tooltip, icon, mark, lit, onClick, near)
   local h = ease("h:" .. id, hover == id and 1 or 0)
-  local size = ICON + (ICON_HOVER - ICON) * h
-  return ui.column({
-    key = id, width = TILE_W, height = TILE_H, gap = 2, align = "center", justify = "center", radius = 11,
-    fill = string.format("on_surface/%.3f", math.max(0.001, (lit and 0.1 or 0) + 0.06 * h)),
-    tooltip = tooltip, onClick = onClick, onHover = hoverHandler(id),
+  local grow = ease("g:" .. id, hover == id and 1 or (near and NEAR or 0))
+  local size = ICON + (ICON_HOVER - ICON) * grow
+  return Edge.seat({ key = id, width = TILE_W, tooltip = tooltip, onClick = onClick, onHover = hoverHandler(id) }, ui.column({
+    key = id .. ":tile", width = TILE_W, height = TILE_H, gap = 0, align = "center", justify = "start", radius = Edge.RADIUS,
+    fill = string.format("on_surface/%.3f", math.max(0.001, (lit and 0.1 or 0) + 0.07 * h)),
   }, {
+    -- fixed offsets: the icon sits on the card's centre line and the mark
+    -- below it, instead of the pair being centred and the icon riding high
+    ui.spacer({ key = id .. ":top", height = 4, flexGrow = 0 }),
     ui.row({ key = id .. ":slot", width = ICON_HOVER, height = ICON_HOVER, align = "center", justify = "center" }, { icon(size) }),
+    ui.spacer({ key = id .. ":gap", height = 1, flexGrow = 0 }),
     mark,
-  })
+  }))
 end
 
-local function appTile(it)
+local function appTile(it, near)
   local id = "app:" .. it.id
   local running = #it.windows > 0
   local w = ease("m:" .. id, it.here and 13 or (running and 4 or 0))
@@ -132,25 +151,33 @@ local function appTile(it)
   local tip = it.id:match("([^.]+)$") or it.id
   if #it.windows == 1 and it.windows[1].title ~= "" then tip = it.windows[1].title end
   if #it.windows > 1 then tip = tip .. ", " .. #it.windows .. " windows" end
+  local since = launching[it.id]
   return tile(id, tip, function(size)
+    size = math.min(ICON_HOVER, size) * (OPTICAL[it.id] or 1)
     if path then
       return ui.image({ key = id .. ":icon", path = path, width = size, height = size, fit = "contain",
-        opacity = running and 1 or 0.6 })
+        -- a slow pulse from the click until the window opens
+        opacity = since and 0.65 + 0.35 * math.cos((noctalia.nowMs() - since) / 1000 * math.pi * 2.2) or 1 })
     end
     return ui.glyph({ key = id .. ":glyph", name = "app-window", size = size * 0.8, color = "on_surface" })
   end, mark, it.focused, function()
     local what, address = Model.click(it, focused)
-    if what == "launch" then Shell.launch(it.id)
+    if what == "launch" then
+      launching[it.id] = noctalia.nowMs()
+      Shell.launch(it.id)
+      render()
     elseif what == "minimise" then Shell.minimise(address)
     else Shell.focus(address) end
-  end)
+  end, near)
 end
 
 render = function()
   local kids = {
+    ui.spacer({ key = "gap0", width = 7, flexGrow = 0 }), -- dots need more air than tiles do
     dots(),
-    ui.spacer({ key = "gap1", width = 5, flexGrow = 0 }),
-    ui.box({ key = "rule", width = 1, height = 22, fill = "outline_variant" }),
+    ui.spacer({ key = "gap1", width = 6, flexGrow = 0 }),
+    ui.row({ key = "rule", height = TILE_H, align = "center" }, {
+      ui.box({ key = "rule:line", width = 1, height = 20, fill = "outline_variant" }) }),
     ui.spacer({ key = "gap2", width = 3, flexGrow = 0 }),
     tile("launcher", "Search and apps", function(size)
       return ui.glyph({ key = "launcher:glyph", name = "layout-grid", size = size * 0.8, color = "primary" })
@@ -158,8 +185,13 @@ render = function()
       noctalia.runAsync({ "vicinae", "toggle" })
     end),
   }
-  for _, it in ipairs(items) do kids[#kids + 1] = appTile(it) end
-  barWidget.render(ui.row({ key = "root", height = TILE_H, gap = 2, align = "center" }, kids))
+  local at = 0 -- the hovered tile's place; the launcher is 0
+  for i, it in ipairs(items) do
+    if hover == "app:" .. it.id then at = i end
+  end
+  local any = at > 0 or hover == "launcher"
+  for i, it in ipairs(items) do kids[#kids + 1] = appTile(it, any and math.abs(i - at) == 1) end
+  barWidget.render(ui.row({ key = "root", height = Edge.TALL, gap = 2, align = "start" }, kids))
   wake()
 end
 
@@ -167,6 +199,9 @@ end
 
 local function rebuild()
   items = Model.items(clients, pins, activeWs, focused)
+  for _, it in ipairs(items) do
+    if #it.windows > 0 then launching[it.id] = nil end
+  end
   render()
 end
 
@@ -204,7 +239,6 @@ local function onEvent(name, data)
   elseif what == "workspace" and value and value > 0 and noctalia.focusedOutputName() == barWidget.outputName() then
     if value == activeWs then return end
     activeWs = value
-    noctalia.osd.show("layout-board", "Desktop " .. value)
     rebuild()
   end
 end
@@ -248,3 +282,4 @@ end
 
 rebuild()
 read()
+noctalia.runAsync({ "hyprctl", "eval", "if DockDodge then DockDodge.push() end" })

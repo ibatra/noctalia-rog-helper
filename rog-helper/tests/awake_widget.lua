@@ -110,14 +110,14 @@ do
 
   rendered = {}
   respond({ session = "none", ac = "1", lid_ac = "sleep", lid_bat = "sleep", left = "" })
-  local tree = rendered[#rendered]
+  local tree = rendered[#rendered].kids[1] -- the button inside its seat
   eq("no session: single-child row (glyph only)", 1, #tree.kids)
   eq("no session: no Awake row", false, hasKey(rendered.tooltip, "Awake"))
   eq("no session, lid rules = sleep: no Lid row", false, hasKey(rendered.tooltip, "Lid"))
 
   rendered = {}
   respond({ session = "system", ac = "1", lid_ac = "awake", lid_bat = "sleep", left = "102" })
-  tree = rendered[#rendered]
+  tree = rendered[#rendered].kids[1]
   eq("session: two children (glyph + dot)", 2, #tree.kids)
   eq("session: dot is a box", "box", tree.kids[2].type)
   local awakeRow, lidRow
@@ -133,7 +133,7 @@ do
   env.update()
   for _, r in ipairs(nc.runs) do if r.argv[2] == "status" then statusRun = r end end
   respond({ session = "screen", ac = "0", lid_ac = "awake", lid_bat = "awake", left = "inf" })
-  tree = rendered[#rendered]
+  tree = rendered[#rendered].kids[1]
   awakeRow, lidRow = nil, nil
   for _, r in ipairs(rendered.tooltip) do
     if r.key == "Awake" then awakeRow = r end

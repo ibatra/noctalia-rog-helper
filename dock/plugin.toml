@@ -4,6 +4,8 @@
 #          under an app means it is on this desktop, a dot that it is open on
 #          another one (or minimised). Scroll to change desktop, middle-click
 #          an app to close its window, right-click for its menu.
+# media -> now playing, for the empty corner left of the dock.
+# tray, status, bell, clock -> the right-hand buttons.
 # menu  -> the right-click menu of an app.
 # quick -> Wi-Fi, Bluetooth, power, focus, Tailscale, awake, sound,
 #          brightness, media and battery in one panel.
@@ -27,6 +29,26 @@ entry = "dock.luau"
 
 [widget.actions]
 middle = "none" # free the button: it closes the app under the pointer
+
+[[widget]]
+id = "media"
+entry = "media.luau"
+
+[[widget]]
+id = "status"
+entry = "status.luau"
+
+[[widget]]
+id = "tray"
+entry = "tray.luau"
+
+[[widget]]
+id = "bell"
+entry = "bell.luau"
+
+[[widget]]
+id = "clock"
+entry = "clock.luau"
 
 [[panel]]
 id = "menu"
