@@ -5,6 +5,7 @@
 -- when the charger is plugged in or out ([hooks] send "refresh").
 
 local Edge = require("./edge.luau")
+local Shell = require("./shell.luau")
 
 local PANEL = "ishaan/dock:quick"
 local BAT_MS = 30000
@@ -92,7 +93,7 @@ end
 
 function onScroll(axis, steps)
   if axis ~= "vertical" then return end
-  noctalia.runAsync({ "noctalia", "msg", steps < 0 and "volume-up" or "volume-down" })
+  noctalia.runAsync(Shell.msg(steps < 0 and "volume-up" or "volume-down"))
 end
 
 function onIpc(event)

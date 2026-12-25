@@ -2,6 +2,7 @@
 -- Time over date; click opens the calendar. Ticks on the minute.
 
 local Edge = require("./edge.luau")
+local Shell = require("./shell.luau")
 local hover = false
 
 local function render()
@@ -23,7 +24,7 @@ function update()
 end
 
 function onRightClick()
-  noctalia.runAsync({ "noctalia", "msg", "panel-toggle", "control-center", "calendar" })
+  noctalia.runAsync(Shell.msg("panel-toggle", "control-center", "calendar"))
 end
 
 render()

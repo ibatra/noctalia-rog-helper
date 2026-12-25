@@ -254,7 +254,7 @@ cmd_perf() {
   local src; [ "$(ac_online)" = 1 ] && src=-a || src=-b
   case "${1:-}" in
     silent)
-      local asus soc script q rs="" rc prev=""
+      local asus soc script q rs="" rc prev="" epp
       asus=$(pp_handler asus-wmi)
       soc=$(pp_handler other)
       [ -n "$asus" ] || { echo "No asus-wmi platform profile"; return 1; }
@@ -277,12 +277,15 @@ cmd_perf() {
         # Silent's custom CPU limits ride along in the same prompt. The split
         # write leaves the legacy platform_profile at "custom", which asusd
         # answers with profile_custom_epp (Performance): let asusd react first,
-        # then set EPP to balance_power: the fan profile and the watt limits keep
-        # Silent quiet, and short bursts can still clock up. Both steps are
+        # then set EPP. With custom watt limits it can be "performance": they and
+        # the fan profile keep Silent quiet, and a click or a frame runs about 3x
+        # faster (balance_power holds the CPU near 1.2 GHz for the first 100 ms).
+        # Without limits nothing caps long work, so balance_power. Both steps are
         # best effort (a locked RAPL, no EPP files, EBUSY under the performance
         # governor); success is judged by re-reading the profile below.
         rs=$(rapl_script_for silent)
-        script="$script && { ${rs:+$rs; }sleep 2; for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do [ -w \"\$f\" ] && echo balance_power > \"\$f\" 2>/dev/null; done; true; }"
+        epp=balance_power; [ -n "$(cfg_get pl_silent)" ] && epp=performance
+        script="$script && { ${rs:+$rs; }sleep 2; for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do [ -w \"\$f\" ] && echo $epp > \"\$f\" 2>/dev/null; done; true; }"
         as_root "$script"; rc=$?
       fi
       # 126: prompt dismissed, 127: not authorized. Anything else is decided

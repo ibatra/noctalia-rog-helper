@@ -20,8 +20,21 @@ local function onHover(id)
   end
 end
 
+-- A click shows at once; the player's own answer takes over when it agrees, or
+-- after 1.5 s if it never does
+local want, wantUntil = nil, 0
+local function status(p)
+  if want and (p.status == want or noctalia.nowMs() > wantUntil) then want = nil end
+  return want or p.status
+end
+
 local function send(action)
-  noctalia.runAsync({ "noctalia", "msg", "media", action }, function() render() end, 3000)
+  local p = noctalia.mediaPlayer()
+  if action == "toggle" and p then
+    want, wantUntil = status(p) == "Playing" and "Paused" or "Playing", noctalia.nowMs() + 1500
+    render()
+  end
+  noctalia.runAsync(Shell.msg("media", action), function() render() end, 3000)
 end
 
 local function goToPlayer()
@@ -71,7 +84,7 @@ render = function()
           color = "on_surface_variant", maxLines = 1, maxWidth = TEXT_W }),
       }),
     })),
-    button("play", p.status == "Playing" and "player-pause" or "player-play", "toggle"),
+    button("play", status(p) == "Playing" and "player-pause" or "player-play", "toggle"),
     button("next", "player-skip-forward", "next"),
   }))
 end
@@ -82,7 +95,7 @@ local last = ""
 function update()
   noctalia.setUpdateInterval(700)
   local p = noctalia.mediaPlayer()
-  local now = p and table.concat({ p.title, p.status, p.artUrl, table.concat(p.artists or {}, ",") }, "|") or ""
+  local now = p and table.concat({ p.title, status(p), p.artUrl, table.concat(p.artists or {}, ",") }, "|") or ""
   if now ~= last then
     last = now
     render()

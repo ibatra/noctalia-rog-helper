@@ -4,6 +4,14 @@
 local Model = require("./model.luau")
 local Shell = {}
 
+-- argv for a shell command. bin/nmsg.c, when built, answers in 1.4 ms;
+-- `noctalia msg` starts the whole shell binary each time (55 ms).
+local NMSG = noctalia.expandPath("~/.local/bin/nmsg")
+function Shell.msg(...)
+  if noctalia.fileExists(NMSG) then return { NMSG, ... } end
+  return { "noctalia", "msg", ... }
+end
+
 local PINS = (noctalia.pluginDataDir() or noctalia.expandPath("~/.local/state/noctalia")) .. "/pins.json"
 
 function Shell.pins()
@@ -17,10 +25,13 @@ function Shell.setPins(pins)
   noctalia.state.set("dock.pins", noctalia.nowMs()) -- every dock re-reads
 end
 
+-- The launcher turns into the app, so the app must outlive this command: run as
+-- a plain child it was killed when the shell's time limit ran out, and the
+-- failure then opened a second copy. setsid -f hands it off and returns at once.
 function Shell.launch(id)
-  noctalia.runAsync({ "uwsm", "app", "--", id .. ".desktop" }, function(res)
-    if res.exitCode ~= 0 then noctalia.runAsync({ "gtk-launch", id }) end
-  end, 10000)
+  noctalia.runAsync({ "sh", "-c",
+    'if command -v uwsm-app >/dev/null; then set -- uwsm-app -- "$1.desktop"; else set -- gtk-launch "$1"; fi; exec setsid -f "$@" </dev/null >/dev/null 2>&1',
+    "launch", id }, nil, 10000)
 end
 
 local function eval(code) noctalia.runAsync({ "hyprctl", "eval", code }) end

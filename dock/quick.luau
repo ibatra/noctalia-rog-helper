@@ -9,6 +9,7 @@ local DIR = noctalia.pluginDir() or noctalia.expandPath("~/.local/share/noctalia
 local AWAKECTL = noctalia.expandPath("~/.local/share/noctalia-plugins/rog-helper/bin/awakectl")
 local HOLD_MS = 4000
 local Art = require("./art.luau")
+local Shell = require("./shell.luau")
 
 local st, held = {}, {}
 local isOpen, ticks, hover, gen = false, 0, "", 0
@@ -61,7 +62,7 @@ local function slide(k, v, argv)
 end
 
 local function open(id, context)
-  local argv = { "noctalia", "msg", "panel-open", id }
+  local argv = Shell.msg("panel-open", id)
   if context then argv[#argv + 1] = context end
   noctalia.runAsync(argv)
 end
@@ -125,7 +126,7 @@ local function media()
   local p = noctalia.mediaPlayer()
   if not p or p.title == "" then return nil end
   local function send(action)
-    return function() noctalia.runAsync({ "noctalia", "msg", "media", action }, function() render() end, 3000) end
+    return function() noctalia.runAsync(Shell.msg("media", action), function() render() end, 3000) end
   end
   local path = Art.path(p.artUrl or "", function() if isOpen then render() end end)
   return ui.row({ key = "media", height = 62, paddingH = 10, gap = 10, radius = 9, align = "center", fill = "surface_container_high" }, {
@@ -178,13 +179,13 @@ render = function()
         more = function() open("ishaan/pond-panels:wifi") end }),
       tile({ id = "bt", glyph = bt and "bluetooth" or "bluetooth-off", label = "Bluetooth", on = bt,
         sub = not bt and "Off" or (st.btdev or "On"),
-        click = function() set("bt", bt and "no" or "yes", { "noctalia", "msg", bt and "bluetooth-disable" or "bluetooth-enable" }) end,
+        click = function() set("bt", bt and "no" or "yes", Shell.msg(bt and "bluetooth-disable" or "bluetooth-enable")) end,
         more = function() open("ishaan/pond-panels:bluetooth") end })),
     pair("r2",
       tile({ id = "perf", glyph = perf[2], label = perf[1], sub = "Power", on = perf[1] == "Silent",
         click = function() open("ishaan/rog-helper:panel") end, more = function() open("ishaan/rog-helper:panel") end }),
       tile({ id = "dnd", glyph = dnd and "bell-off" or "bell", label = "Focus", sub = dnd and "Notifications off" or "Off", on = dnd,
-        click = function() set("dnd", dnd and "off" or "on", { "noctalia", "msg", "notification-dnd-set", dnd and "off" or "on" }) end })),
+        click = function() set("dnd", dnd and "off" or "on", Shell.msg("notification-dnd-set", dnd and "off" or "on")) end })),
     pair("r3",
       tile({ id = "ts", glyph = "network", label = "Tailscale", sub = st.ts == "Running" and "Connected" or "Disconnected",
         on = st.ts == "Running",
@@ -214,7 +215,7 @@ render = function()
       st.desktop == "on" and "Switch to tiling" or "Switch to floating windows", function()
         noctalia.runAsync({ "hyprctl", "eval", "DesktopMode.toggle()" }, function() read() end, 5000) end),
     iconButton("clip", "clipboard", "Clipboard", function() open("clipboard") end),
-    iconButton("settings", "settings", "Settings", function() panel.close(); noctalia.runAsync({ "noctalia", "msg", "settings-open" }) end),
+    iconButton("settings", "settings", "Settings", function() panel.close(); noctalia.runAsync(Shell.msg("settings-open")) end),
     iconButton("power", "power", "Power", function() open("session") end),
   })
   panel.render(ui.column({ key = "root", gap = 10 }, kids))

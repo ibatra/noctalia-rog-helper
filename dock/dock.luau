@@ -32,8 +32,8 @@ local render
 
 -- ── easing ───────────────────────────────────────────────────────────────────
 -- eased[key] follows the target it was last drawn with; 63% of the way in
--- EASE_MS, so a hover or a desktop switch settles in about 150 ms.
-local EASE_MS = 45
+-- EASE_MS, so a hover or a desktop switch settles in about 100 ms.
+local EASE_MS = 28
 local IDLE_MS = 60000
 local LAUNCH_MS = 6000 -- stop pulsing if no window shows up by then
 local eased, lastTick, ticking = {}, 0, false
@@ -209,12 +209,11 @@ local reading, again = false, false
 local function read()
   if reading then again = true return end
   reading = true
-  noctalia.runAsync({ "sh", "-c",
-    "hyprctl clients -j; echo @@; hyprctl workspaces -j; echo @@; hyprctl monitors -j; echo @@; hyprctl activewindow -j" },
+  noctalia.runAsync({ "hyprctl", "--batch", "-j", "clients ; workspaces ; monitors ; activewindow" },
     function(res)
       reading = false
       local parts = {}
-      for part in ((res.stdout or "") .. "\n@@\n"):gmatch("(.-)\n@@\n") do parts[#parts + 1] = part end
+      for part in ((res.stdout or "") .. "\n\n\n"):gmatch("(.-)\n\n\n") do parts[#parts + 1] = part end
       local c, w, m, a = noctalia.json.decode(parts[1] or ""), noctalia.json.decode(parts[2] or ""),
         noctalia.json.decode(parts[3] or ""), noctalia.json.decode(parts[4] or "")
       if type(c) == "table" and type(w) == "table" and type(m) == "table" then
@@ -257,7 +256,7 @@ end
 function onRightClick()
   local it = hovered()
   if it then
-    noctalia.runAsync({ "noctalia", "msg", "panel-toggle", MENU, it.id })
+    noctalia.runAsync(Shell.msg("panel-toggle", MENU, it.id))
   elseif hover == "launcher" then
     noctalia.togglePanel("ishaan/apple-menu:panel")
   end
@@ -278,6 +277,11 @@ function onScroll(_axis, steps, startsGesture)
       return
     end
   end
+end
+
+-- noctalia msg plugin ishaan/dock:bar focused launch <desktop id>: as a click does
+function onIpc(event, payload)
+  if event == "launch" and type(payload) == "string" and payload:match("^[%w%._-]+$") then Shell.launch(payload) end
 end
 
 rebuild()

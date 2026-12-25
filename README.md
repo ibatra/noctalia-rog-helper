@@ -187,4 +187,8 @@ drawn for a bar that hangs 17 px below the screen's bottom edge (`dock/edge.luau
 `margin_edge = -17`, scale 1.2. The tiles open this repo's other panels and the author's own
 `pond-panels`, and minimising uses their `DesktopMode` Hyprland config.
 
+Optional, for quicker shortcuts: `cc -O2 -o ~/.local/bin/nmsg dock/bin/nmsg.c`. It sends the same
+commands as `noctalia msg` in about 1 ms instead of 55, and the dock uses it when it is there. It
+speaks Noctalia 5.8's private socket protocol, so if an update breaks it, delete the file.
+
 Tests: `lua dock/tests/model.lua`

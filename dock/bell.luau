@@ -5,6 +5,7 @@
 -- notification's text.
 
 local Edge = require("./edge.luau")
+local Shell = require("./shell.luau")
 local hover = false
 
 local function render()
@@ -13,7 +14,7 @@ local function render()
     onHover = function(s) hover = s == "true"; render() end,
     onClick = function()
       barWidget.setVisible(false)
-      noctalia.runAsync({ "noctalia", "msg", "panel-toggle", "control-center", "notifications" })
+      noctalia.runAsync(Shell.msg("panel-toggle", "control-center", "notifications"))
     end,
   }))
 end

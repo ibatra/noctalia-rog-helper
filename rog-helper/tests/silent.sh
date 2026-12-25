@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Silent must be quiet without pinning the CPU near its base clock: the fans
-# and watt limits do the quieting, EPP stays at balance_power, and
+# and watt limits do the quieting, EPP is balance_power (performance when custom
+# watt limits cap long work), and
 # power-profiles-daemon is never left on power-saver, which it would restore
 # at the next boot while asusd (and the panel) say Balanced.
 # Dry run only. asusctl and powerprofilesctl are stubs; the platform-profile
@@ -26,6 +27,12 @@ has   "ppd goes to balanced"           "powerprofilesctl set balanced"      "$ou
 lacks "ppd is not left on power-saver" "powerprofilesctl set power-saver"   "$out"
 # ppd's own write has to land before Quiet, or it would undo it
 eq "ppd is set before the root step" "1" "$(printf '%s\n' "$out" | grep -n 'powerprofilesctl set balanced' | cut -d: -f1)"
+
+echo pl_silent=15,25 > "$T/rog-helper/state"
+out=$(silent 'Balanced\nPerformance\n')
+has   "watt limits allow full bursts"  "echo performance > "                "$out"
+lacks "and nothing slower after it"    "echo balance_power > "              "$out"
+rm "$T/rog-helper/state"
 
 out=$(silent 'Quiet\nBalanced\nPerformance\n')
 has   "asusd's own Quiet is used"      "asusctl profile set"                "$out"
